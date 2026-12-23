@@ -180,7 +180,7 @@ input[type="file"].hidden{ display:none; }
 .show-value{
   font-size:1.9em; font-weight:800; line-height:1.35;
   background:#f2f7f3; border-radius:10px; padding:10px 12px;
-  overflow-wrap:anywhere;
+  overflow-wrap:anywhere; white-space:pre-wrap;   /* 書いたとおりの行で見せる(薬や連絡先が1行につながらないように) */
 }
 .show-empty{ margin-top:24px; font-size:1.2em; text-align:center; color:#555; }
 /* 日本語以外のとき、見出しの下に添える日本語の見出し(app.js addShowHeadJa・2026-10-30) */

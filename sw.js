@@ -4,7 +4,7 @@
    ・HTMLはnetwork-first(更新をすぐ反映・オフライン時はキャッシュ)
    ・その他(css/js/json/icon)はcache-first
    ・開発/検証用ファイル(_始まり)はキャッシュしない */
-const CACHE = 'moshimo-v23';
+const CACHE = 'moshimo-v24';
 const ASSETS = [
   './',
   './index.html',
@@ -25,7 +25,8 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+    // 消すのは自分の古い箱だけ。同じ置き場(GitHub Pages)のほかのアプリや SOYOAI の AI本体の箱を消さない(2026-12-23)
+    caches.keys().then(keys => Promise.all(keys.filter(k => k.indexOf('moshimo-v') === 0 && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 

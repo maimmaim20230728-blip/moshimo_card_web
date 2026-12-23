@@ -572,11 +572,22 @@ check('印刷の紙は画面では隠れ、@media print で A6 の1枚に出る'
 check('隠す設定が .hidden に負けない(bk-remind・s119-ask・print-row)', /\.bk-remind\.hidden\{ display:none; \}/.test(css14) && /\.s119-ask\.hidden\{ display:none; \}/.test(css14) && /\.print-row\.hidden\{ display:none; \}/.test(css14));
 check('文字サイズを4段(11pt・9pt・7.5pt・6.5pt)で用意', ['11pt','9pt','7.5pt','6.5pt'].every(x => css14.indexOf('font-size:' + x) >= 0));
 
+console.log('[18b] 電話番号の取り出し(2026-12-23)');
+{
+  const pa = appSrc.replace(/\r\n/g, '\n'), i0 = pa.indexOf('function cutNotes('), i1 = pa.indexOf('\n}\n', pa.indexOf('function extractPhones(')) + 3;
+  const ex = new Function(pa.slice(i0, i1) + '; return extractPhones;')();
+  const bad = [
+    ['090-1234-5678','09012345678'], ['03-1234-5678 9:00-17:00','0312345678'], ['平日9時〜17時 0120-279-338','0120279338'],
+    ['090-1234-5678 080-1111-2222','09012345678,08011112222'], ['+81 (0)90-1234-5678','+819012345678'], ['1:03-1234-5678','0312345678']
+  ].filter(x => ex(x[0]).map(o => o.tel).join(',') !== x[1]);
+  check('時刻や「9時〜17時」の数字が番号にくっつかない・2つの番号は分ける', bad.length === 0);
+}
+
 console.log('[19] 版');
-check('SW のキャッシュ名が moshimo-v23', /const CACHE = 'moshimo-v23'/.test(fs.readFileSync(__dirname + '/sw.js', 'utf8')));
-check('画面の版が 1.16', /const VER = '1\.16'/.test(appSrc) && created['about-ver'].textContent === 'v1.16');
+check('SW のキャッシュ名が moshimo-v24', /const CACHE = 'moshimo-v24'/.test(fs.readFileSync(__dirname + '/sw.js', 'utf8')));
+check('画面の版が 1.17', /const VER = '1\.17'/.test(appSrc) && created['about-ver'].textContent === 'v1.17');
 const gr = fs.existsSync(__dirname + '/android/app/build.gradle') ? fs.readFileSync(__dirname + '/android/app/build.gradle', 'utf8') : '';
-if(gr) check('build.gradle が versionCode 10 / versionName 1.16', /versionCode 10\b/.test(gr) && /versionName "1\.16"/.test(gr));
+if(gr) check('build.gradle が versionCode 11 / versionName 1.17', /versionCode 11\b/.test(gr) && /versionName "1\.17"/.test(gr));
 
 console.log('');
 if(ng){ console.error('SMOKE NG: ' + ng + '件 失敗 / OK ' + ok + '件'); process.exit(1); }

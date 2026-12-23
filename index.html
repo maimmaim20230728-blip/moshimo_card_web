@@ -50,6 +50,8 @@
     <p id="home-hint" class="tagline">もしもの時は、これを見せてください。</p>
     <button id="btn-show" class="show-btn">🆘 これを みせる</button>
     <div id="home-preview" class="preview"></div>
+    <!-- 中身の先頭(名前・アレルギー)。せっていで かくせる -->
+    <div id="home-peek" class="home-peek"></div>
     <!-- バックアップの取り忘れをやさしく知らせる一行(閉じられる・端末の中の記録だけ・app.js bkRemindDue) -->
     <div id="bk-remind" class="bk-remind hidden">
       <p id="bk-remind-txt" class="bk-remind-txt"></p>
@@ -84,9 +86,18 @@
     <label id="lbl-request" for="fld-request">おねがいしたい こと</label>
     <textarea id="fld-request" rows="2"></textarea>
 
-    <label id="lbl-contact" for="fld-contact">きんきゅう れんらくさき</label>
-    <textarea id="fld-contact" rows="2"></textarea>
+    <p id="lbl-contact" class="group-label">きんきゅう れんらくさき</p>
     <p id="hint-contact" class="field-hint"></p>
+    <!-- 呼び名と番号を1人ずつ(app.js renderContactRows) -->
+    <div id="contact-rows"></div>
+    <button id="btn-add-person" class="set-btn add-person" type="button">＋ 1人 ふやす</button>
+    <!-- 前の版で自由に書いた文は、そのまま残す(書いていない人には出さない) -->
+    <div id="memo-box" class="memo-box hidden">
+      <label id="lbl-memo" for="fld-contact">前に書いたメモ</label>
+      <textarea id="fld-contact" rows="2"></textarea>
+      <p id="memo-preview" class="field-hint"></p>
+      <p id="hint-memo" class="field-hint"></p>
+    </div>
 
     <label id="lbl-free" for="fld-free">じゆうに かくところ</label>
     <textarea id="fld-free" rows="3"></textarea>
@@ -101,6 +112,7 @@
     <div class="set-row"><span id="lbl-theme">いろ</span><button id="btn-theme" class="set-btn"></button></div>
     <div class="set-row"><span id="lbl-bgm">BGM</span><button id="btn-bgm" class="set-btn"></button></div>
     <div class="set-row"><span id="lbl-sound">タップ音</span><button id="btn-sound" class="set-btn"></button></div>
+    <div class="set-row"><span id="lbl-peek">ホームに 中身の 先頭を 出す</span><button id="btn-peek" class="set-btn"></button></div>
     <!-- はじめての つかいかた を もう一度(app.js openGuide・2026-09-30) -->
     <div id="set-guide-row" class="set-row"><span id="lbl-guide">つかいかた</span><button id="btn-guide" class="set-btn">もういちど 見る</button></div>
 

@@ -448,7 +448,8 @@ const setCard = c => { lsData['moshimo.card.v1'] = JSON.stringify(c); };
 console.log('[14] 84・86 かきこみの記入例(うすい文字)と、緊急連絡先の書き方');
 tap(created['tab-card']); tap(created['tab-edit']);
 check('ja: 10欄ぜんぶにうすい文字が入る', ['name','blood','cond','meds','allergy','doctor','trouble','request','contact','free'].every(k => created['fld-' + k].placeholder === I14.ja.edit.ph[k] && I14.ja.edit.ph[k].length > 0));
-check('ja: 緊急連絡先の下に「1行に1人」の書き方が出る(母 090- の例つき)', created['hint-contact'].textContent === I14.ja.edit.contactHint && created['hint-contact'].textContent.indexOf('1行に 1人') >= 0 && created['hint-contact'].textContent.indexOf('母 090-0000-0000') >= 0);
+/* 2026-12-23: 緊急連絡先が 呼び名と番号の欄(1人ずつ)になったので、書き方の文も変わった */
+check('ja: 緊急連絡先の下に「1人ずつ、名前と番号」の書き方が出る', created['hint-contact'].textContent === I14.ja.edit.contactHint && created['hint-contact'].textContent.indexOf('1人ずつ') >= 0 && created['hint-contact'].textContent.indexOf('番号') >= 0);
 created['set-lang'].value = 'en'; fire(created['set-lang'], 'change');
 check('en に切り替えるとうすい文字・書き方も英語に', created['fld-allergy'].placeholder === I14.en.edit.ph.allergy && created['hint-contact'].textContent === I14.en.edit.contactHint);
 created['set-lang'].value = 'ar'; fire(created['set-lang'], 'change');
@@ -575,19 +576,116 @@ check('文字サイズを4段(11pt・9pt・7.5pt・6.5pt)で用意', ['11pt','9p
 console.log('[18b] 電話番号の取り出し(2026-12-23)');
 {
   const pa = appSrc.replace(/\r\n/g, '\n'), i0 = pa.indexOf('function cutNotes('), i1 = pa.indexOf('\n}\n', pa.indexOf('function extractPhones(')) + 3;
-  const ex = new Function(pa.slice(i0, i1) + '; return extractPhones;')();
+  const mk = new Function('document', pa.slice(i0, i1) + '; return extractPhones;'), ex = mk(undefined), exKo = mk({ documentElement:{ lang:'ko' } });
+  const badKo = [['010-1234-5678','+821012345678'],['010 9876 5432','+821098765432'],['010-123-4567','+82101234567'],['엄마 010.1234.5678','+821012345678'],['01012345678','+821012345678'],['010-1234-5678 010 2222 3333','+821012345678,+821022223333'],['010-1234-5678-9',''],['010 81 90 1234 5678','+819012345678'],['02-123-4567 010-1234-5678','+821012345678'],['119','']].filter(x => exKo(x[0]).map(o => o.tel).join(',') !== x[1]);
+  check('韓国語の画面では、韓国の携帯を どこからでもつながる +82 の形で出す', badKo.length === 0);
   const bad = [
     ['090-1234-5678','09012345678'], ['03-1234-5678 9:00-17:00','0312345678'], ['平日9時〜17時 0120-279-338','0120279338'],
-    ['090-1234-5678 080-1111-2222','09012345678,08011112222'], ['+81 (0)90-1234-5678','+819012345678'], ['1:03-1234-5678','0312345678']
+    ['090-1234-5678 080-1111-2222','09012345678,08011112222'], ['+81 (0)90-1234-5678','+819012345678'], ['1:03-1234-5678','0312345678'],
+    // 00・010 で始まる国際電話(2026-12-23)。空は「ボタンを出さない」
+    ['0081 90 1234 5678','+819012345678'],['00 81 90-1234-5678','+819012345678'],['0081-3-1234-5678','+81312345678'],['010 81 90 1234 5678','+819012345678'],['010-81-3-1234-5678','+81312345678'],
+    ['00 33 1 23 45 67 89','+33123456789'],['00819012345678','+819012345678'],['0081 (0)90-1234-5678','+819012345678'],['００８１　９０－１２３４－５６７８','+819012345678'],['母:0081-90-1234-5678','+819012345678'],
+    ['0081 90 1234 5678 090-1111-2222','+819012345678,09011112222'],['090-1111-2222 0081 90 1234 5678','09011112222,+819012345678'],['0081 3 1234 5678 9:00-17:00','+81312345678'],['0081 3 1234 5678(内線123)','+81312345678'],
+    ['00 1 212 555 1234','+12125551234'],['0044 20 7946 0958','+442079460958'],['00852 2123 4567','+85221234567'],['0039 345 123 4567','+393451234567'],['0033 010 81 90 1234 5678','+819012345678'],
+    ['(010) 8123 4567',''],['090 0081 2345','09000812345'],['+81 90 0081 2345','+819000812345'],['0081 90 1234 567',''],['00 999 1234 5678',''],['001 81 90 1234 5678',''],['0077-78-3456',''],['0088-22-1234',''],
+    ['〒010-0001',''],['〒001-0001 011-123-4567','0111234567'],['007-0800 011-123-4567','0111234567'],
+    // 韓国の携帯 010-4けた-4けたは、韓国語のほかの画面では出さない(日本では 010 が国際電話の番号)
+    ['010-1234-5678',''],['010 9876 5432',''],['010-6512-3456',''],['010-123-4567','0101234567'],['엄마 010.1234.5678',''],['010-1234-5678 010 2222 3333',''],['010-1234-5678-9',''],['母 010-1234-5678 / 090-1111-2222','09011112222'],
+    // 日本の電話会社の番号(0033・0039 など)のあとの国内番号を、外国の番号にしない
+    ['0033 03-1234-5678',''],['0033 09012345678','09012345678'],['0033 0466-12-3456',''],['0039 06-1234-5678',''],['0033 0123456789','0123456789'],['0049 090-1234-5678',''],['0034-800-400-400',''],['0033 (0)1 23 45 67 89','+33123456789'],['0036 010 81 90 1234 5678','+819012345678'],
+    // けた数が合わない・途中で切れる国際の形はボタンを出さない。うしろの国内番号は消さない
+    ['0039 3969 9831 099',''],['0043-188-98-085-034',''],['0044 1234 090-1234-5678','09012345678'],['00 82 5566 5288 09 090-1111-2222',''],['0081 90 1234 5678 090 1111 2222','+819012345678,09011112222']
   ].filter(x => ex(x[0]).map(o => o.tel).join(',') !== x[1]);
   check('時刻や「9時〜17時」の数字が番号にくっつかない・2つの番号は分ける', bad.length === 0);
 }
 
+console.log('[18c] 88〜91 呼び名と番号の欄・下見・よみこむ前の確かめ・ホームの先頭(2026-12-23)');
+{
+  const card = () => JSON.parse(lsData['moshimo.card.v1']);
+  const all = (n, cls) => { const out = []; (function w(x){ for(const c of x.children){ if(String(c.className).split(' ').indexOf(cls) >= 0) out.push(c); w(c); } })(n); return out; };
+  const rows = () => created['contact-rows'];
+  const emptyF = () => ({ name:'', blood:'', cond:'', meds:'', allergy:'', doctor:'', trouble:'', request:'', contact:'', free:'' });
+  const hrefs = () => all(created['show-list'], 'call-btn').map(a => a.href);
+  const toShow = () => { tap(created['tab-card']); tap(created['btn-show']); };
+  const memo = '母 090-1111-2222\n090-3333-4444 ちち\nびょういんは 03-5555-6666 か 03-7777-8888';
+  const old = { v:1, updated: 1, fields: Object.assign(emptyF(), { name:'なまえ', contact: memo }) };
+  lsData['moshimo.card.v1'] = JSON.stringify(old);
+  tap(created['tab-edit']);
+  check('前の版のカード: はっきり分けられる行だけ欄に入る・開いただけでは書きかえない・メモ欄に元の文', all(rows(), 'person-name').map(x => x.value).join() === '母,ちち' && all(rows(), 'person-tel').map(x => x.value).join() === '090-1111-2222,090-3333-4444' && !('contacts' in card()) && created['fld-contact'].value === memo && !created['memo-box'].classList.contains('hidden'));
+  check('メモ欄の下に 発信ボタンになる番号が出る', ['090-1111-2222','090-3333-4444','03-5555-6666'].every(x => created['memo-preview'].textContent.indexOf(x) >= 0));
+  toShow();
+  check('直す前のカードの発信ボタンは前と同じ', hrefs().join() === 'tel:09011112222,tel:09033334444,tel:0355556666');
+  tap(created['show-close']); tap(created['tab-edit']);
+  created['fld-name'].value = 'なまえ2'; fire(created['fld-name'], 'input');
+  check('ほかの欄を直しただけでは 欄を保存しない', !('contacts' in card()) && card().fields.contact === memo);
+  created['fld-contact'].value = '母 090-9999-0000'; fire(created['fld-contact'], 'input');
+  toShow();
+  check('欄にさわる前に メモの番号を直すと 古い番号のボタンは残らない', hrefs().join() === 'tel:09099990000');
+  tap(created['show-close']); tap(created['tab-edit']);
+  created['fld-contact'].value = memo; fire(created['fld-contact'], 'input');
+  const name0 = all(rows(), 'person-name')[0]; name0.value = 'かあさん'; fire(name0, 'input');
+  check('欄を直すと保存される・元の文はそのまま', card().contacts.length === 2 && card().contacts[0].name === 'かあさん' && card().fields.contact === memo);
+  const tel1 = all(rows(), 'person-tel')[1]; tel1.value = '#7119'; fire(tel1, 'input');
+  check('下見: 実際の番号・読めないときは知らせる', all(rows(), 'tel-preview')[1].textContent.indexOf('#7119') >= 0 && (tel1.value = '090', fire(tel1, 'input'), all(rows(), 'tel-preview')[1].textContent === I14.ja.edit.noButton));
+  tel1.value = '0081 90 5555 6666'; fire(tel1, 'input');
+  toShow();
+  const txt = allText(created['show-list']);
+  check('みせる: 欄の番号は呼び名と番号つきのボタン・国際の形は +81・メモの番号も残る', hrefs()[0] === 'tel:09011112222' && hrefs()[1] === 'tel:+819055556666' && hrefs().indexOf('tel:09033334444') >= 0 && txt.indexOf('かあさん') >= 0 && txt.indexOf(I14.ja.edit.memoH) >= 0);
+  tap(created['show-close']);
+  tap(created['btn-print']);
+  check('印刷にも欄の呼び名と番号が入る', allText(created['print-sheet']).indexOf('かあさん') >= 0 && allText(created['print-sheet']).indexOf('090-1111-2222') >= 0);
+  lsData['moshimo.card.v1'] = JSON.stringify({ v:1, updated: 1, fields: emptyF(), contacts:[{ name:'A', tel:'090-1111-2222' }] });
+  tap(created['tab-card']);
+  check('欄だけに書いたカードも 空あつかいにしない(項目数・みせる)', created['home-preview'].textContent === I14.ja.home.filled.replace('{n}', '1') && (toShow(), hrefs().join() === 'tel:09011112222'));
+  tap(created['show-close']); tap(created['tab-edit']);
+  check('メモが空の人にはメモ欄を出さない', created['memo-box'].classList.contains('hidden'));
+  tap(created['btn-add-person']);
+  const del = all(rows(), 'person-del');
+  tap(del[0]);
+  check('けす は中身があると2回', del[0].textContent === I14.ja.edit.delAgain && card().contacts.length === 1);
+  tap(del[0]);
+  check('2回目で消える', card().contacts.length === 0);
+
+  lsData['moshimo.card.v1'] = JSON.stringify({ v:1, updated: 1, fields: Object.assign(emptyF(), { name:'あ'.repeat(30), allergy:'そば' }) });
+  tap(created['tab-card']);
+  check('ホームの下見: 名前とアレルギーの先頭(長いと…)', allText(created['home-peek']).indexOf('あ'.repeat(20) + '…') >= 0 && allText(created['home-peek']).indexOf('あ'.repeat(21)) < 0 && allText(created['home-peek']).indexOf('そば') >= 0);
+  tap(created['btn-peek']);
+  check('かくす を選ぶと出さない・ほぞんされる', allText(created['home-peek']).trim() === '' && JSON.parse(lsData['moshimo.pref.v1']).peek === false && created['btn-peek'].textContent === I14.ja.set.peekOff);
+  fire(created['bk-file'], 'change', { target:{ files:[{ _text: JSON.stringify({ app:'moshimo_card', ver:1, card:{ v:1, updated:2, fields:Object.assign(emptyF(), { name:'ひかえ' }) }, prefs:{ lang:'ja' } }) }], value:'' } });
+  tap(created['tab-card']);
+  check('かくす のまま、前の版の控えを読んでも ホームに出ない', allText(created['home-peek']).trim() === '' && JSON.parse(lsData['moshimo.pref.v1']).peek === false);
+  tap(created['btn-peek']);
+
+  const body = sandbox.document.body;
+  const ask = () => body.children.filter(x => x.className === 'imp-ov').slice(-1)[0];
+  let clicked = 0;
+  created['bk-file'].click = () => { clicked++; };
+  body.removeChild = c => { body.children.splice(body.children.indexOf(c), 1); };
+  const origAppend = body.appendChild.bind(body);
+  body.appendChild = c => { c.parentNode = body; return origAppend(c); };
+  tap(created['bk-import']);
+  check('よみこむ: 中身があるときは先に「おきかわります」と聞く', !!ask() && allText(ask()).indexOf(I14.ja.set.impAsk) >= 0 && clicked === 0);
+  tap(all(ask(), 'imp-cancel')[0]);
+  check('やめる で閉じる', !ask() && clicked === 0);
+  tap(created['bk-import']); tap(all(ask(), 'imp-export')[0]);
+  check('さきに書き出す を押しても窓は残る', !!ask() && !!sandbox.__lastBlob);
+  tap(all(ask(), 'imp-go')[0]);
+  check('えらんで おきかえる で ファイル選びへ', !ask() && clicked === 1);
+  lsData['moshimo.card.v1'] = JSON.stringify({ v:1, updated: 1, fields: emptyF() });
+  tap(created['bk-import']);
+  check('カードが空なら聞かない', !ask() && clicked === 2);
+  fire(created['bk-file'], 'change', { target:{ files:[{ _text: JSON.stringify({ app:'moshimo_card', ver:1, card:{ v:1, updated:2, fields:emptyF(), contacts:[{ name:'ひかえの人', tel:'090-2222-3333' }, null, 5] }, prefs:{ lang:'ja' } }) }], value:'' } });
+  tap(created['tab-card']); toShow();
+  check('控えの呼び名と番号も読める(こわれた行は飛ばす)', hrefs().join() === 'tel:09022223333' && allText(created['show-list']).indexOf('ひかえの人') >= 0);
+  tap(created['show-close']);
+  delete lsData['moshimo.card.v1'];
+}
+
 console.log('[19] 版');
-check('SW のキャッシュ名が moshimo-v24', /const CACHE = 'moshimo-v24'/.test(fs.readFileSync(__dirname + '/sw.js', 'utf8')));
-check('画面の版が 1.17', /const VER = '1\.17'/.test(appSrc) && created['about-ver'].textContent === 'v1.17');
+check('SW のキャッシュ名が moshimo-v25', /const CACHE = 'moshimo-v25'/.test(fs.readFileSync(__dirname + '/sw.js', 'utf8')));
+check('画面の版が 1.18', /const VER = '1\.18'/.test(appSrc) && created['about-ver'].textContent === 'v1.18');
 const gr = fs.existsSync(__dirname + '/android/app/build.gradle') ? fs.readFileSync(__dirname + '/android/app/build.gradle', 'utf8') : '';
-if(gr) check('build.gradle が versionCode 11 / versionName 1.17', /versionCode 11\b/.test(gr) && /versionName "1\.17"/.test(gr));
+if(gr) check('build.gradle が versionCode 12 / versionName 1.18', /versionCode 12\b/.test(gr) && /versionName "1\.18"/.test(gr));
 
 console.log('');
 if(ng){ console.error('SMOKE NG: ' + ng + '件 失敗 / OK ' + ok + '件'); process.exit(1); }
